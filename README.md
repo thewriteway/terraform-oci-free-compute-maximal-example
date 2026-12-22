@@ -2,15 +2,11 @@
 
 A Terraform configuration that deploys the largest set of compute resources available on the [Always Free tier](https://docs.oracle.com/en-us/iaas/Content/FreeTier/resourceref.htm) of Oracle Cloud Infrastructure (OCI): three virtual machines, with networking and daily backups.
 
-[![Deploy to Oracle Cloud](https://oci-resourcemanager-plugin.plugins.oci.oraclecloud.com/latest/deploy-to-oracle-cloud.svg)](https://cloud.oracle.com/resourcemanager/stacks/create?zipUrl=https://github.com/RhubarbSin/terraform-oci-free-compute-maximal-example/archive/refs/tags/v0.2.1.zip)
-
-> [!NOTE]
-> The button deploys release v0.2.1, which can differ from the code and documentation on this branch. To deploy this branch, use [Option 2](#option-2-upload-a-zip-file) or [Option 3](#option-3-terraform-cli).
-
 ## Contents
 
 - [What gets deployed](#what-gets-deployed)
 - [Before you begin](#before-you-begin)
+- [Creating an SSH key](#creating-an-ssh-key)
 - [Deployment](#deployment)
 - [Connecting to the instances](#connecting-to-the-instances)
 - [Configuration](#configuration)
@@ -58,40 +54,65 @@ Limits as of December 2026:
 You need:
 
 - An OCI account
-- An SSH key pair; you provide the public key during deployment
+- An SSH key pair, which you use to log in to the instances. If you don't have one, see [Creating an SSH key](#creating-an-ssh-key).
 
-For Options 1 and 2, also make sure that the Console is in your tenancy's root compartment:
+## Creating an SSH key
 
-1. Log in to the [OCI Console](https://cloud.oracle.com/).
-2. From the navigation menu, go to **Identity & Security** → **Identity** → **Compartments**.
-3. Click the name of your tenancy. The details page should describe it as "The root Compartment of the tenancy".
+The instances have no passwords. You log in with a pair of matching files instead:
+
+| File | What it is | What to do with it |
+|---|---|---|
+| `oci_free_tier.pub` | Public key | Provide it during deployment. It is safe to share. |
+| `oci_free_tier` | Private key | Keep it on your computer. Never share or upload it. |
+
+The commands below work in PowerShell on Windows and in a terminal on macOS or Linux. The `ssh-keygen` tool is included with Windows 10 and later, macOS, and most Linux distributions.
+
+1. Open PowerShell (Windows) or Terminal (macOS or Linux) and create the key pair:
+
+   ```shell
+   ssh-keygen -t ed25519 -C "oci-free-tier" -f "$HOME/.ssh/oci_free_tier"
+   ```
+
+   - If you are asked whether to overwrite an existing file, answer `n`. You already have a key with this name and can use it.
+   - When asked for a passphrase, enter one to protect the key, or press Enter twice for none. Nothing appears on the screen while you type.
+
+2. Display the public key:
+
+   ```shell
+   cat "$HOME/.ssh/oci_free_tier.pub"
+   ```
+
+3. Copy the entire line. It looks like this:
+
+   ```text
+   ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAA... oci-free-tier
+   ```
+
+This line is the SSH public key that you provide during [deployment](#deployment).
+
+> [!IMPORTANT]
+> Back up the private key somewhere safe. Oracle does not have a copy, and you cannot log in to the instances without it.
+
+**Already have a key?** You can use any existing RSA, ECDSA, or Ed25519 key. Look for files ending in `.pub` in the `.ssh` folder of your home directory, and use that key's name instead of `oci_free_tier` in the commands in this document.
 
 ## Deployment
 
 | Option | Best for | Requires local tools |
 |---|---|---|
-| [1. Deploy button](#option-1-deploy-button) | The quickest start | No |
-| [2. ZIP file](#option-2-upload-a-zip-file) | Deploying this branch or your own changes | No |
-| [3. Terraform CLI](#option-3-terraform-cli) | Existing Terraform users | Yes |
+| [1. Resource Manager](#option-1-resource-manager) | Most users; OCI runs Terraform for you | No |
+| [2. Terraform CLI](#option-2-terraform-cli) | Existing Terraform users | Yes |
 
-Options 1 and 2 use OCI Resource Manager, which runs Terraform for you.
-
-### Option 1: Deploy button
-
-1. Click **Deploy to Oracle Cloud** at the top of this page.
-2. On the **Create stack** page, accept the Oracle Terms of Use and click **Next**.
-3. Provide your SSH public key and click **Next**.
-4. Click **Create** and wait for the job to reach the **SUCCEEDED** state.
-
-### Option 2: Upload a ZIP file
+### Option 1: Resource Manager
 
 1. On this repository's GitHub page, choose **Code** → **Download ZIP**.
-2. In the OCI Console, go to **Developer Services** → **Resource Manager** → **Stacks** and click **Create stack**.
-3. Under **Stack configuration**, select **.zip file**, choose the file you downloaded, and click **Next**.
-4. Provide your SSH public key and click **Next**.
-5. Select **Run apply**, click **Create**, and wait for the job to reach the **SUCCEEDED** state.
+2. Log in to the [OCI Console](https://cloud.oracle.com/).
+3. Make sure that you are in your tenancy's root compartment. From the navigation menu, go to **Identity & Security** → **Identity** → **Compartments** and click the name of your tenancy. The details page should describe it as "The root Compartment of the tenancy".
+4. Go to **Developer Services** → **Resource Manager** → **Stacks** and click **Create stack**.
+5. Under **Stack configuration**, select **.zip file**, choose the file you downloaded, and click **Next**.
+6. Provide your [SSH public key](#creating-an-ssh-key), either by pasting the line you copied or by selecting the `.pub` file, and click **Next**.
+7. Select **Run apply**, click **Create**, and wait for the job to reach the **SUCCEEDED** state.
 
-### Option 3: Terraform CLI
+### Option 2: Terraform CLI
 
 This option requires Terraform 1.5 or later and [OCI API key authentication](https://docs.oracle.com/en-us/iaas/Content/API/Concepts/sdkconfig.htm) configured in `~/.oci/config`.
 
@@ -100,8 +121,10 @@ This option requires Terraform 1.5 or later and [OCI API key authentication](htt
    ```hcl
    tenancy_ocid   = "ocid1.tenancy.oc1..example"
    region         = "us-ashburn-1" # Your home region
-   ssh_public_key = "ssh-ed25519 AAAA... you@example.com"
+   ssh_public_key = "ssh-ed25519 AAAA... oci-free-tier"
    ```
+
+   For `ssh_public_key`, paste the whole line from [Creating an SSH key](#creating-an-ssh-key).
 
 2. Deploy:
 
@@ -116,8 +139,10 @@ The public IP addresses are in the job's outputs, or in the output of `terraform
 
 | Instance | Output | Command |
 |---|---|---|
-| Ubuntu | `ubuntu_public_ips` | `ssh ubuntu@<address>` |
-| Oracle Linux | `oracle_linux_public_ip` | `ssh opc@<address>` |
+| Ubuntu | `ubuntu_public_ips` | `ssh -i "$HOME/.ssh/oci_free_tier" ubuntu@<address>` |
+| Oracle Linux | `oracle_linux_public_ip` | `ssh -i "$HOME/.ssh/oci_free_tier" opc@<address>` |
+
+Replace `<address>` with the instance's IP address. The first time you connect, answer `yes` when asked whether to continue.
 
 To see the instances in the Console, go to **Compute** → **Instances** and select the new compartment, named `OCI-Free-Compute-Maximal` by default.
 
@@ -125,7 +150,7 @@ To see the instances in the Console, go to **Compute** → **Instances** and sel
 
 | Variable | Description | Default |
 |---|---|---|
-| `ssh_public_key` | Public key for SSH access to the instances | Required |
+| `ssh_public_key` | Public key for SSH access to the instances; see [Creating an SSH key](#creating-an-ssh-key) | Required |
 | `name` | Display name for resources; also used to name the compartment | `OCI Free Compute Maximal` |
 | `cidr_block` | CIDR block of the VCN, with a prefix from /16 to /30 | A random `192.168.x.0/24` block |
 | `tenancy_ocid` | OCID of the tenancy | Required; set by Resource Manager |
@@ -170,6 +195,10 @@ terraform destroy
 ### The job fails with "out of host capacity"
 
 Always Free capacity is not guaranteed, and Ampere A1 instances are often affected. Wait and run the job again. If you give up, [clean up](#cleaning-up) whatever was created before the failure.
+
+### SSH reports "Permission denied (publickey)"
+
+Check that you are using the right username (`ubuntu` or `opc`) and that the `-i` option points to the private key, not the `.pub` file. The key must match the public key you provided during deployment.
 
 ### An instance has stopped or disappeared
 
