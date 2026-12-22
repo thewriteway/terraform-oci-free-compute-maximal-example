@@ -49,7 +49,7 @@ resource "oci_core_default_security_list" "this" {
       protocol = local.protocol_number.tcp
       source   = "0.0.0.0/0"
 
-      description = "SSH and HTTPS traffic from any origin"
+      description = "SSH, HTTP, and HTTPS traffic from any origin"
 
       tcp_options {
         max = port.value
@@ -67,7 +67,7 @@ resource "oci_core_default_security_list" "this" {
 }
 
 resource "oci_core_subnet" "this" {
-  cidr_block     = oci_core_vcn.this.cidr_blocks.0
+  cidr_block     = oci_core_vcn.this.cidr_blocks[0]
   compartment_id = oci_identity_compartment.this.id
   vcn_id         = oci_core_vcn.this.id
 
@@ -122,11 +122,12 @@ data "oci_core_images" "this" {
 
   compartment_id = oci_identity_compartment.this.id
 
-  operating_system = each.value.operating_system
-  shape            = each.value.shape
-  sort_by          = "DISPLAYNAME"
-  sort_order       = "DESC"
-  state            = "AVAILABLE"
+  operating_system         = each.value.operating_system
+  operating_system_version = each.value.operating_system_version
+  shape                    = each.value.shape
+  sort_by                  = "TIMECREATED"
+  sort_order               = "DESC"
+  state                    = "AVAILABLE"
 }
 
 resource "oci_core_instance" "ubuntu" {
@@ -156,6 +157,10 @@ resource "oci_core_instance" "ubuntu" {
     is_monitoring_disabled   = true
   }
 
+  instance_options {
+    are_legacy_imds_endpoints_disabled = true
+  }
+
   create_vnic_details {
     display_name   = "Ubuntu ${count.index + 1}"
     hostname_label = "ubuntu-${count.index + 1}"
@@ -164,18 +169,18 @@ resource "oci_core_instance" "ubuntu" {
   }
 
   source_details {
-    source_id               = data.oci_core_images.this["ubuntu"].images.0.id
+    source_id               = data.oci_core_images.this["ubuntu"].images[0].id
     source_type             = "image"
     boot_volume_size_in_gbs = 50
   }
 
   lifecycle {
-    ignore_changes = [source_details.0.source_id]
+    ignore_changes = [source_details[0].source_id]
   }
 }
 
 resource "oci_core_instance" "oracle" {
-  availability_domain = random_shuffle.this.result.0
+  availability_domain = random_shuffle.this.result[0]
   compartment_id      = oci_identity_compartment.this.id
   shape               = local.instance.oracle.shape
 
@@ -193,6 +198,10 @@ resource "oci_core_instance" "oracle" {
     is_monitoring_disabled   = true
   }
 
+  instance_options {
+    are_legacy_imds_endpoints_disabled = true
+  }
+
   create_vnic_details {
     assign_public_ip = false
     display_name     = "Oracle Linux"
@@ -207,13 +216,13 @@ resource "oci_core_instance" "oracle" {
   }
 
   source_details {
-    source_id               = data.oci_core_images.this["oracle"].images.0.id
+    source_id               = data.oci_core_images.this["oracle"].images[0].id
     source_type             = "image"
     boot_volume_size_in_gbs = 100
   }
 
   lifecycle {
-    ignore_changes = [source_details.0.source_id]
+    ignore_changes = [source_details[0].source_id]
   }
 }
 

@@ -35,3 +35,15 @@ variables:
     type: oci:identity:compartment:id
   region:
     type: oci:identity:region:name
+outputGroups:
+  - title: Public IP Addresses
+    outputs:
+    - ubuntu_public_ips
+    - oracle_linux_public_ip
+outputs:
+  ubuntu_public_ips:
+    title: Ubuntu instances (log in as user ubuntu)
+    type: list
+  oracle_linux_public_ip:
+    title: Oracle Linux instance (log in as user opc)
+    type: copyableString

@@ -1,0 +1,7 @@
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+*.tfvars
+# Resource Manager manages its own dependency lock file.
+.terraform.lock.hcl

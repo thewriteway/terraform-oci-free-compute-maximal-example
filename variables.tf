@@ -29,7 +29,7 @@ variable "cidr_block" {
       alltrue(
         [
           can(cidrsubnet(var.cidr_block, 2, 0)),
-          cidrhost(var.cidr_block, 0) == split("/", var.cidr_block).0,
+          cidrhost(var.cidr_block, 0) == split("/", var.cidr_block)[0],
         ]
       )
     )

@@ -30,9 +30,9 @@
    7. Wait for the submitted job to complete and proceed to *Next Steps* below if the job reaches the *SUCCEEDED* state. Otherwise, proceed to *Final Steps* below.
 ** Next Steps
   1. From the hamburger menu, find *Compute* → *Compute* and click on *Instances*. Select the newly created compartment (named /OCI-Free-Compute-Maximal/ by default) from the *Compartment* menu.
-  2. Information for connecting to the instances with SSH can be found by clicking on an instance and viewing the details under *Instance access* on the *Instance information* tab.
+  2. The instances' public IP addresses are listed in the job's outputs. Other information for connecting to the instances with SSH can be found by clicking on an instance and viewing the details under *Instance access* on the *Instance information* tab.
 ** Final Steps
-   Regardless of whether the deployment succeeds—it may fail because of inadequate capacity of AMD Flex instances for accounts on the free tier, for example—you will probably want to delete the stack's resources and the stack itself.
+   Regardless of whether the deployment succeeds—it may fail because of inadequate capacity of Ampere Flex instances for accounts on the free tier, for example—you will probably want to delete the stack's resources and the stack itself.
    1. To destroy the resources, navigate back to *Resource Manager* » *Stacks* » *Stack Details* and click on the *Destroy* button and click *Destroy* again.
    2. To delete the stack, after the destroy job completes, from the *Resource Manager* » *Stacks* » *Stack Details* » *Job Details* page go to *Resource Manager* » *Stacks*. From the kebab menu (vertical dots) on the far right for the stack, choose *Delete* and click on the *Delete* button.
 * Details
@@ -42,12 +42,12 @@
     + One (1) Internet Gateway
     + One (1) Subnet
     + One (1) Network Security Group
-    + Two (2) AMD Micro instances running the latest available Ubuntu distribution with the following specifications:
-      - 1 OCPU
+    + Two (2) AMD Micro instances running the latest Ubuntu 24.04 image with the following specifications:
+      - 1/8 OCPU (burstable)
       - 1 GiB of memory
       - 50 GiB of storage
       - 1 ephemeral public IP address
-    + One (1) Ampere Flex instance running the latest Oracle Linux distribution with the following specifications:
+    + One (1) Ampere Flex instance running the latest Oracle Linux 10 image with the following specifications:
       - 2 OCPUs
       - 12 GiB of memory
       - 100 GiB of storage
@@ -56,6 +56,11 @@
   - On the Ubuntu instances, Apparmor is removed by cloud-init.
   - On the Oracle Linux instance, a kernel boot argument is added to disable loading of SELinux, but because cloud-init is configured not to execute its power-state-change module, that instance must be rebooted for the change to take effect.
   - The default security list that is explicitly associated with the subnet allows inbound traffic to ports 22, 80, and 443 from any origin and all outbound traffic to any destination.
-  - The network security group associated with the instances' VNICs allows inbound ICMP echo (i.e. ping) traffic from any origin.
+  - The network security group associated with the instances' VNICs allows inbound ICMP traffic (including ping) from any origin.
+  - The legacy (v1) instance metadata service endpoints are disabled; requests to the metadata service must use v2.
 * Note
-  Availability of Always Free Ampere A1 Compute instance capacity is not guaranteed.
+  - Resource allocations match the [[https://docs.oracle.com/en-us/iaas/Content/FreeTier/resourceref.htm][Always Free limits]] as of December 2026: two AMD Micro instances; 1,500 OCPU hours and 9,000 GB hours per month for Ampere A1 (equivalent to 2 OCPUs and 12 GB of memory); 200 GB of block storage; and five volume backups.
+  - Resources are free only in the tenancy's home region.
+  - Availability of Always Free Ampere A1 Compute instance capacity is not guaranteed.
+  - Oracle may reclaim Always Free instances that it deems idle over a 7-day period.
+  - To update a stack that was created from an earlier version, choose *Upgrade provider versions* under the advanced options when running the job.
