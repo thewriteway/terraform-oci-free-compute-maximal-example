@@ -1,4 +1,10 @@
 locals {
+  inbound_source = (
+    var.allowed_ip == null ? "0.0.0.0/0" :
+    strcontains(var.allowed_ip, "/") ? var.allowed_ip :
+    "${var.allowed_ip}/32"
+  )
+
   protocol_number = {
     icmp   = 1
     icmpv6 = 58

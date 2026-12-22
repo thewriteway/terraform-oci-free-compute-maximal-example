@@ -10,6 +10,7 @@ variableGroups:
     - name
   - title: Optional Variables
     variables:
+    - allowed_ip
     - cidr_block
   - title: Hidden Variables
     visible: false
@@ -27,6 +28,11 @@ variables:
     description: ""
     type: string
     required: true
+  allowed_ip:
+    title: The only IP address allowed to connect to the instances
+    description: Your public IPv4 address, or a CIDR block. Leave blank to allow connections from any address.
+    type: string
+    required: false
   cidr_block:
     title: The CIDR block of the VCN created for the compute instance
     description: An invalid address will fail Terraform validation rules.

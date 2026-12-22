@@ -47,9 +47,9 @@ resource "oci_core_default_security_list" "this" {
     iterator = port
     content {
       protocol = local.protocol_number.tcp
-      source   = "0.0.0.0/0"
+      source   = local.inbound_source
 
-      description = "SSH, HTTP, and HTTPS traffic from any origin"
+      description = "SSH, HTTP, and HTTPS traffic"
 
       tcp_options {
         max = port.value
@@ -86,7 +86,7 @@ resource "oci_core_network_security_group_security_rule" "this" {
   direction                 = "INGRESS"
   network_security_group_id = oci_core_network_security_group.this.id
   protocol                  = local.protocol_number.icmp
-  source                    = "0.0.0.0/0"
+  source                    = local.inbound_source
 }
 
 data "oci_identity_availability_domains" "this" {

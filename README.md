@@ -133,6 +133,8 @@ This option requires Terraform 1.5 or later and [OCI API key authentication](htt
    terraform apply
    ```
 
+To accept connections only from your own IP address, see [Restricting inbound connections](#restricting-inbound-connections).
+
 ## Connecting to the instances
 
 The public IP addresses are in the job's outputs, or in the output of `terraform output` if you used the CLI.
@@ -152,16 +154,43 @@ To see the instances in the Console, go to **Compute** → **Instances** and sel
 |---|---|---|
 | `ssh_public_key` | Public key for SSH access to the instances; see [Creating an SSH key](#creating-an-ssh-key) | Required |
 | `name` | Display name for resources; also used to name the compartment | `OCI Free Compute Maximal` |
+| `allowed_ip` | The only IPv4 address, or CIDR block, allowed to connect to the instances; see [Restricting inbound connections](#restricting-inbound-connections) | Any address |
 | `cidr_block` | CIDR block of the VCN, with a prefix from /16 to /30 | A random `192.168.x.0/24` block |
 | `tenancy_ocid` | OCID of the tenancy | Required; set by Resource Manager |
 | `region` | Region for resources; use your home region | Required; set by Resource Manager |
 
+### Restricting inbound connections
+
+By default, the instances accept connections from any address. To accept them only from yours:
+
+1. Find your public IPv4 address by opening <https://checkip.amazonaws.com>.
+2. Add it to `terraform.tfvars`, replacing the example address:
+
+   ```hcl
+   allowed_ip = "203.0.113.7"
+   ```
+
+3. Apply the change. This also works on instances that are already deployed.
+
+   ```shell
+   terraform apply
+   ```
+
+If you use Resource Manager, enter the address under **Optional Variables** instead.
+
+You can also set it on the command line with `terraform apply -var="allowed_ip=203.0.113.7"`, but you must then repeat the option every time. If you leave it out, the next `terraform apply` opens the instances to any address again.
+
+- **What it covers:** SSH, HTTP, HTTPS, and ping. Websites on the instances are reachable only from your address, and the instances cannot open connections to each other.
+- **If your address changes:** You can no longer connect until you update `allowed_ip` and apply again. Many home internet connections change address from time to time.
+- **To allow a range:** Use a CIDR block, such as `203.0.113.0/24`.
+- **To remove the restriction:** Delete the `allowed_ip` line and apply again.
+
 ## Security
 
 > [!WARNING]
-> This example turns off some operating system protections and accepts traffic from any address. Review these settings before you use it for anything beyond testing.
+> This example turns off some operating system protections and, by default, accepts traffic from any address. Review these settings before you use it for anything beyond testing.
 
-- **Inbound traffic:** TCP ports 22, 80, and 443, and all ICMP traffic (including ping), are allowed from any address.
+- **Inbound traffic:** TCP ports 22, 80, and 443, and all ICMP traffic (including ping), are allowed from any address unless you [restrict them](#restricting-inbound-connections).
 - **Outbound traffic:** All traffic is allowed.
 - **Ubuntu:** cloud-init removes AppArmor.
 - **Oracle Linux:** A kernel boot argument disables SELinux. It takes effect only after you reboot the instance.
@@ -199,6 +228,10 @@ Always Free capacity is not guaranteed, and Ampere A1 instances are often affect
 ### SSH reports "Permission denied (publickey)"
 
 Check that you are using the right username (`ubuntu` or `opc`) and that the `-i` option points to the private key, not the `.pub` file. The key must match the public key you provided during deployment.
+
+### SSH times out
+
+If you set `allowed_ip`, check that it still matches your current public address. See [Restricting inbound connections](#restricting-inbound-connections).
 
 ### An instance has stopped or disappeared
 
